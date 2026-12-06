@@ -1,4 +1,17 @@
+# Build stage: compile TypeScript to dist/.
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig.json tsconfig.build.json ./
+COPY src ./src
+RUN npm run build
+
+# Runtime stage: production deps + compiled JS only. Runs with --network none.
 FROM node:22-slim
 WORKDIR /app
-COPY package.json order.js ./
-CMD ["node", "order.js", "/frames"]
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+CMD ["node", "dist/main.js", "/frames"]

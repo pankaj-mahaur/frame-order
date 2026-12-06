@@ -1,0 +1,9 @@
+# private working notes
+CONTEXT.md
+
+# deps / build output
+node_modules/
+dist/
+
+# local test data
+testdata/
