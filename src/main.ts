@@ -1,5 +1,5 @@
-import { constrainedMemory } from 'node:process';
 import { totalmem } from 'node:os';
+import { constrainedMemory } from 'node:process';
 import { distanceMatrix } from './distance.ts';
 import { listFrames, loadThumbnails, type Thumbnails } from './load.ts';
 import { orderByBrightness, orderFrames } from './order.ts';
@@ -7,7 +7,10 @@ import { orderByBrightness, orderFrames } from './order.ts';
 /** Time 2-opt may spend improving the path; the greedy path is already valid. */
 const TWO_OPT_BUDGET_MS = 60_000;
 
-/** Bytes the distance matrix may use: half the memory available to this process. */
+/**
+ * Bytes the distance matrix may use: half the memory available to this process (the container's
+ * limit if it has one, else total RAM). FRAME_ORDER_MATRIX_BUDGET overrides it, for tests.
+ */
 function matrixBudget(): number {
   const override = Number(process.env.FRAME_ORDER_MATRIX_BUDGET);
   if (override > 0) return override;

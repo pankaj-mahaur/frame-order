@@ -1,12 +1,5 @@
 import type { Thumbnails } from './load.ts';
 
-/** Total length of `path` under the n x n distance matrix `dist`. */
-export function pathLength(path: readonly number[], dist: Float32Array, n: number): number {
-  let total = 0;
-  for (let i = 0; i + 1 < path.length; i++) total += dist[path[i]! * n + path[i + 1]!]!;
-  return total;
-}
-
 /** The frame whose nearest neighbour is farthest away: a likely first or last frame. */
 export function mostIsolated(dist: Float32Array, n: number): number {
   let best = 0;

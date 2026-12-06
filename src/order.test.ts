@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { greedyPath, mostIsolated, orderByBrightness, orderFrames, pathLength, twoOpt } from './order.ts';
+import { greedyPath, mostIsolated, orderByBrightness, orderFrames, twoOpt } from './order.ts';
 
 /** Distance matrix for points on a line. */
 function lineDistances(xs: readonly number[]): Float32Array {
@@ -16,10 +16,6 @@ test('mostIsolated picks the frame with the farthest nearest neighbour', () => {
 test('greedyPath walks nearest neighbours from the start', () => {
   const path = greedyPath(lineDistances(XS), XS.length, XS.indexOf(13));
   assert.deepEqual(path.map((i) => XS[i]), [13, 8, 5, 3, 2, 1, 0]);
-});
-
-test('pathLength sums consecutive distances', () => {
-  assert.equal(pathLength([1, 3, 0], lineDistances(XS), XS.length), 2 + 3);
 });
 
 test('orderFrames handles empty and single-frame input', () => {
