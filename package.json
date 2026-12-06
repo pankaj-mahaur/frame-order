@@ -9,7 +9,10 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "test": "tsc -p tsconfig.json && node --test \"src/**/*.test.ts\""
+    "test": "tsc -p tsconfig.json && node --test \"src/**/*.test.ts\" \"tools/**/*.test.ts\"",
+    "make-test": "node tools/make-test.ts",
+    "eval": "npm run build && node tools/score.ts",
+    "eval:docker": "docker build -q -t frame-order . && node tools/score.ts --docker"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

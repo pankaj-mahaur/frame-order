@@ -7,3 +7,6 @@ dist/
 
 # local test data
 testdata/
+
+# eval sets (made by tools/make-test.ts)
+tests/
