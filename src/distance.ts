@@ -5,6 +5,11 @@ import type { Thumbnails } from './load.ts';
 /** Below this many pixel comparisons, starting worker threads costs more than it saves. */
 const MIN_WORK_FOR_THREADS = 50_000_000;
 
+/** One worker thread per CPU, or none when the job is too small to be worth starting them. */
+function defaultThreads(n: number, size: number): number {
+  return (n * (n - 1) * size) / 2 < MIN_WORK_FOR_THREADS ? 1 : availableParallelism();
+}
+
 interface RowsJob {
   task: 'distance-rows';
   data: Float32Array;
@@ -30,6 +35,7 @@ function fillRows({ data, dist, n, size, firstRow, rowStep }: Omit<RowsJob, 'tas
   }
 }
 
+// This module is also the worker threads' entry point: a worker started by runWorker fills its rows here.
 if (!isMainThread && (workerData as RowsJob | undefined)?.task === 'distance-rows') {
   fillRows(workerData as RowsJob);
   parentPort?.postMessage('done');
@@ -46,15 +52,14 @@ function runWorker(job: RowsJob): Promise<void> {
 
 /**
  * Symmetric n x n matrix of mean absolute pixel differences between thumbnails, row-major:
- * the distance between frames i and j is dist[i * n + j]. Memory is 4 * n^2 bytes. Rows are
- * shared out round-robin across `threads` worker threads when the job is big enough.
+ * the distance between frames i and j is dist[i * n + j]. Memory is 4 * n^2 bytes. With more
+ * than one thread, rows are shared out round-robin across worker threads.
  */
 export async function distanceMatrix(
   { count: n, size, data }: Thumbnails,
-  threads = availableParallelism(),
+  threads = defaultThreads(n, size),
 ): Promise<Float32Array> {
-  const work = (n * (n - 1) * size) / 2;
-  if (threads <= 1 || work < MIN_WORK_FOR_THREADS) {
+  if (threads <= 1) {
     const dist = new Float32Array(n * n);
     fillRows({ data, dist, n, size, firstRow: 0, rowStep: 1 });
     return dist;
