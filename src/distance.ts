@@ -1,12 +1,23 @@
+import { availableParallelism } from 'node:os';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import type { Thumbnails } from './load.ts';
 
-/**
- * Symmetric n x n matrix of mean absolute pixel differences between thumbnails, row-major:
- * the distance between frames i and j is dist[i * n + j]. Memory is 4 * n^2 bytes.
- */
-export function distanceMatrix({ count: n, size, data }: Thumbnails): Float32Array {
-  const dist = new Float32Array(n * n);
-  for (let i = 0; i < n; i++) {
+/** Below this many pixel comparisons, starting worker threads costs more than it saves. */
+const MIN_WORK_FOR_THREADS = 50_000_000;
+
+interface RowsJob {
+  task: 'distance-rows';
+  data: Float32Array;
+  dist: Float32Array;
+  n: number;
+  size: number;
+  firstRow: number;
+  rowStep: number;
+}
+
+/** Fills rows firstRow, firstRow + rowStep, ... of `dist` (both triangles), comparing each row with later ones. */
+function fillRows({ data, dist, n, size, firstRow, rowStep }: Omit<RowsJob, 'task'>): void {
+  for (let i = firstRow; i < n; i += rowStep) {
     const a = i * size;
     for (let j = i + 1; j < n; j++) {
       const b = j * size;
@@ -17,5 +28,43 @@ export function distanceMatrix({ count: n, size, data }: Thumbnails): Float32Arr
       dist[j * n + i] = d;
     }
   }
+}
+
+if (!isMainThread && (workerData as RowsJob | undefined)?.task === 'distance-rows') {
+  fillRows(workerData as RowsJob);
+  parentPort?.postMessage('done');
+}
+
+function runWorker(job: RowsJob): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: job });
+    worker.once('message', () => resolve());
+    worker.once('error', reject);
+    worker.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`distance worker exited with ${code}`))));
+  });
+}
+
+/**
+ * Symmetric n x n matrix of mean absolute pixel differences between thumbnails, row-major:
+ * the distance between frames i and j is dist[i * n + j]. Memory is 4 * n^2 bytes. Rows are
+ * shared out round-robin across `threads` worker threads when the job is big enough.
+ */
+export async function distanceMatrix(
+  { count: n, size, data }: Thumbnails,
+  threads = availableParallelism(),
+): Promise<Float32Array> {
+  const work = (n * (n - 1) * size) / 2;
+  if (threads <= 1 || work < MIN_WORK_FOR_THREADS) {
+    const dist = new Float32Array(n * n);
+    fillRows({ data, dist, n, size, firstRow: 0, rowStep: 1 });
+    return dist;
+  }
+  const shared = new Float32Array(new SharedArrayBuffer(data.length * 4));
+  shared.set(data);
+  const dist = new Float32Array(new SharedArrayBuffer(n * n * 4));
+  const jobs = Array.from({ length: threads }, (_, t) =>
+    runWorker({ task: 'distance-rows', data: shared, dist, n, size, firstRow: t, rowStep: threads }),
+  );
+  await Promise.all(jobs);
   return dist;
 }

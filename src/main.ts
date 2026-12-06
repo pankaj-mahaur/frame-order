@@ -9,7 +9,7 @@ async function main(): Promise<void> {
 
   const { names, thumbs, failed } = await loadThumbnails(dir, listFrames(dir));
   lap(`decoded ${names.length} frames (${failed.length} failed)`);
-  const dist = distanceMatrix(thumbs);
+  const dist = await distanceMatrix(thumbs);
   lap('distance matrix');
   const order = orderFrames(dist, names.length);
   lap('path');
