@@ -25,16 +25,19 @@ export function validateOrder(truth: readonly string[], predicted: readonly stri
 
 /**
  * Renames frames in `predicted` so that frames with the same content key (e.g. a file hash)
- * appear in their true relative order. Identical frames cannot be told apart, so any order
- * among them is equally right; this stops them from counting as errors.
+ * appear in their true relative order, taken in the direction the prediction runs overall so
+ * that a reversed prediction is not penalised. Identical frames cannot be told apart, so any
+ * order among them is equally right; this stops them from counting as errors.
+ * `predicted` must already have passed `validateOrder`.
  */
 export function canonicalizeDuplicates(
   truth: readonly string[],
   predicted: readonly string[],
   keyOf: ReadonlyMap<string, string>,
 ): string[] {
+  const reference = scoreOrder(truth, predicted).tau < 0 ? [...truth].reverse() : truth;
   const byKey = new Map<string, string[]>();
-  for (const name of truth) {
+  for (const name of reference) {
     const key = keyOf.get(name) ?? name;
     const group = byKey.get(key);
     if (group === undefined) byKey.set(key, [name]);

@@ -32,10 +32,17 @@ test('validateOrder rejects unknown, duplicate and missing frames', () => {
   assert.match(validateOrder(TRUTH, ['a', 'b', 'c', 'd']) ?? '', /1 frame\(s\) missing/);
 });
 
+// b, c and d have identical content.
+const SAME_BCD = new Map([['a', 'A'], ['b', 'X'], ['c', 'X'], ['d', 'X'], ['e', 'E']]);
+
 test('canonicalizeDuplicates lets identical frames swap freely', () => {
-  // b, c and d have identical content.
-  const keyOf = new Map([['a', 'A'], ['b', 'X'], ['c', 'X'], ['d', 'X'], ['e', 'E']]);
-  assert.deepEqual(canonicalizeDuplicates(TRUTH, ['a', 'd', 'b', 'c', 'e'], keyOf), TRUTH);
+  assert.deepEqual(canonicalizeDuplicates(TRUTH, ['a', 'd', 'b', 'c', 'e'], SAME_BCD), TRUTH);
   // A genuinely misplaced frame stays misplaced.
-  assert.deepEqual(canonicalizeDuplicates(TRUTH, ['e', 'c', 'b', 'd', 'a'], keyOf), ['e', 'b', 'c', 'd', 'a']);
+  assert.deepEqual(canonicalizeDuplicates(TRUTH, ['b', 'c', 'a', 'd', 'e'], SAME_BCD), ['b', 'c', 'a', 'd', 'e']);
+});
+
+test('canonicalizeDuplicates does not penalise a reversed prediction', () => {
+  // e c b d a is the truth reversed with its identical frames shuffled.
+  const scored = canonicalizeDuplicates(TRUTH, ['e', 'c', 'b', 'd', 'a'], SAME_BCD);
+  assert.deepEqual(scoreOrder(TRUTH, scored), { exact: 0.2, pairs: 1, pairsDirected: 0, tau: -1 });
 });

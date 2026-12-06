@@ -65,8 +65,10 @@ function evaluate(name: string, docker: boolean, raw: boolean): Result {
   const run = runSolver(framesDir, docker);
   const predicted = parseLines(run.stdout);
   const error = run.error ?? validateOrder(truth, predicted);
-  const scored = raw ? predicted : canonicalizeDuplicates(truth, predicted, keyOf);
-  const metrics = error === null ? scoreOrder(truth, scored) : FAILED;
+  let metrics = FAILED;
+  if (error === null) {
+    metrics = scoreOrder(truth, raw ? predicted : canonicalizeDuplicates(truth, predicted, keyOf));
+  }
   return { name, frames: truth.length, dups: countDuplicates(keyOf), ms: run.ms, metrics, error };
 }
 
