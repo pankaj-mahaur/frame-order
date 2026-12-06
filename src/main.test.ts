@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 const DIGITS = fileURLToPath(new URL('../examples/digits', import.meta.url));
 
 function run(dir: string): string {
-  return execFileSync(process.execPath, [MAIN, dir], { encoding: 'utf8' });
+  return execFileSync(process.execPath, [MAIN, dir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 }
 
 function withTempDir(files: string[], fn: (dir: string) => void): void {
@@ -23,17 +23,20 @@ function withTempDir(files: string[], fn: (dir: string) => void): void {
   }
 }
 
-test('prints every frame of examples/digits exactly once', () => {
+test('orders examples/digits as 1-2-3-4-5, in either direction', () => {
+  // Frame names showing the digits 1 to 5, read off the images.
+  const digits = ['27cecfd2.png', '4e8585ae.png', '79e53b10.png', 'c93f39e4.png', '914dc7bc.png'];
   const lines = run(DIGITS).trimEnd().split('\n');
-  const expected = readdirSync(DIGITS).filter((name) => name.endsWith('.png'));
-  assert.equal(lines.length, 5);
-  assert.deepEqual([...lines].sort(), [...expected].sort());
+  assert.ok(
+    [digits.join(), [...digits].reverse().join()].includes(lines.join()),
+    `got ${lines.join(' ')}`,
+  );
 });
 
 test('empty directory prints nothing', () => {
   withTempDir([], (dir) => assert.equal(run(dir), ''));
 });
 
-test('non-PNG files are ignored', () => {
+test('non-PNG files are ignored and undecodable PNGs still printed', () => {
   withTempDir(['a.png', 'notes.txt', 'b.jpg'], (dir) => assert.equal(run(dir), 'a.png\n'));
 });
