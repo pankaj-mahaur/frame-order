@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scoreOrder, validateOrder } from './metrics.ts';
+import { canonicalizeDuplicates, scoreOrder, validateOrder } from './metrics.ts';
 
 const TRUTH = ['a', 'b', 'c', 'd', 'e'];
 
@@ -30,4 +30,12 @@ test('validateOrder rejects unknown, duplicate and missing frames', () => {
   assert.match(validateOrder(TRUTH, ['a', 'b', 'c', 'd', 'x']) ?? '', /unknown/);
   assert.match(validateOrder(TRUTH, ['a', 'b', 'c', 'd', 'd']) ?? '', /duplicate/);
   assert.match(validateOrder(TRUTH, ['a', 'b', 'c', 'd']) ?? '', /1 frame\(s\) missing/);
+});
+
+test('canonicalizeDuplicates lets identical frames swap freely', () => {
+  // b, c and d have identical content.
+  const keyOf = new Map([['a', 'A'], ['b', 'X'], ['c', 'X'], ['d', 'X'], ['e', 'E']]);
+  assert.deepEqual(canonicalizeDuplicates(TRUTH, ['a', 'd', 'b', 'c', 'e'], keyOf), TRUTH);
+  // A genuinely misplaced frame stays misplaced.
+  assert.deepEqual(canonicalizeDuplicates(TRUTH, ['e', 'c', 'b', 'd', 'a'], keyOf), ['e', 'b', 'c', 'd', 'a']);
 });
