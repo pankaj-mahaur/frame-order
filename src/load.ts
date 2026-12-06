@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 /** Longer side of a thumbnail in pixels; the shorter side keeps the frame's aspect ratio. */
-const THUMB_LONG_SIDE = 64;
+const THUMB_LONG_SIDE = 32;
 
 /** Grayscale thumbnails, one per frame, stored back to back: frame i is data[i*size, (i+1)*size). */
 export interface Thumbnails {

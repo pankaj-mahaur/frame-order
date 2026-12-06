@@ -15,10 +15,10 @@ async function withTempDir(fn: (dir: string) => Promise<void>): Promise<void> {
   }
 }
 
-test('thumbSize keeps the aspect ratio with the longer side at 64', () => {
-  assert.deepEqual(thumbSize(1920, 1080), [64, 36]);
-  assert.deepEqual(thumbSize(480, 832), [37, 64]);
-  assert.deepEqual(thumbSize(1, 1000), [1, 64]);
+test('thumbSize keeps the aspect ratio with the longer side at 32', () => {
+  assert.deepEqual(thumbSize(1920, 1080), [32, 18]);
+  assert.deepEqual(thumbSize(480, 832), [18, 32]);
+  assert.deepEqual(thumbSize(1, 1000), [1, 32]);
 });
 
 test('listFrames keeps regular .png files of any case, sorted', async () => {
@@ -42,8 +42,8 @@ test('loadThumbnails decodes RGB, RGBA and 16-bit PNGs and reports broken ones',
     const { names, thumbs, failed } = await loadThumbnails(dir, listFrames(dir));
     assert.deepEqual(names, ['grey16.png', 'rgb.png', 'rgba.png']);
     assert.deepEqual(failed, ['broken.png']);
-    assert.equal(thumbs.size, 64 * 36);
-    assert.equal(thumbs.data.length, 3 * 64 * 36);
+    assert.equal(thumbs.size, 32 * 18);
+    assert.equal(thumbs.data.length, 3 * 32 * 18);
     // The same colour decodes to the same grey level whatever the PNG format.
     const firstPixels = [0, 1, 2].map((i) => thumbs.data[i * thumbs.size]);
     assert.ok(Math.max(...(firstPixels as number[])) - Math.min(...(firstPixels as number[])) <= 1, `${firstPixels}`);
