@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { greedyPath, mostIsolated, orderFrames, pathLength } from './order.ts';
+import { greedyPath, mostIsolated, orderFrames, pathLength, twoOpt } from './order.ts';
 
 /** Distance matrix for points on a line. */
 function lineDistances(xs: readonly number[]): Float32Array {
@@ -25,4 +25,16 @@ test('pathLength sums consecutive distances', () => {
 test('orderFrames handles empty and single-frame input', () => {
   assert.deepEqual(orderFrames(new Float32Array(0), 0), []);
   assert.deepEqual(orderFrames(new Float32Array(1), 1), [0]);
+});
+
+test('twoOpt uncrosses the middle of a path', () => {
+  const crossed = [0, 1, 3, 2, 5, 8, 13].map((x) => XS.indexOf(x));
+  const path = twoOpt(crossed, lineDistances(XS), XS.length);
+  assert.deepEqual(path.map((i) => XS[i]), [0, 1, 2, 3, 5, 8, 13]);
+});
+
+test('twoOpt can move an endpoint', () => {
+  const wrongEnd = [1, 0, 2, 3, 5, 8, 13].map((x) => XS.indexOf(x));
+  const path = twoOpt(wrongEnd, lineDistances(XS), XS.length);
+  assert.deepEqual(path.map((i) => XS[i]), [0, 1, 2, 3, 5, 8, 13]);
 });
