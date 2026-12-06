@@ -21,10 +21,13 @@ export interface LoadResult {
   failed: string[];
 }
 
-/** Names of the PNG files in `dir`, sorted so the result does not depend on the file system. */
+/**
+ * Names of the PNG files in `dir` (symlinks included), sorted so the result does not depend on
+ * the file system. A link that turns out not to be a readable image fails to decode and is still printed.
+ */
 export function listFrames(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.png'))
+    .filter((entry) => (entry.isFile() || entry.isSymbolicLink()) && entry.name.toLowerCase().endsWith('.png'))
     .map((entry) => entry.name)
     .sort();
 }

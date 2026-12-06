@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -21,11 +21,12 @@ test('thumbSize keeps the aspect ratio with the longer side at 32', () => {
   assert.deepEqual(thumbSize(1, 1000), [1, 32]);
 });
 
-test('listFrames keeps regular .png files of any case, sorted', async () => {
+test('listFrames keeps .png files and symlinks of any case, sorted, and skips folders', async () => {
   await withTempDir(async (dir) => {
     for (const name of ['b.png', 'A.PNG', 'c.txt']) writeFileSync(join(dir, name), '');
     mkdirSync(join(dir, 'folder.png'));
-    assert.deepEqual(listFrames(dir), ['A.PNG', 'b.png']);
+    symlinkSync('b.png', join(dir, 'link.png'));
+    assert.deepEqual(listFrames(dir), ['A.PNG', 'b.png', 'link.png']);
   });
 });
 
@@ -45,7 +46,7 @@ test('loadThumbnails decodes RGB, RGBA and 16-bit PNGs and reports broken ones',
     assert.equal(thumbs.size, 32 * 18);
     assert.equal(thumbs.data.length, 3 * 32 * 18);
     // The same colour decodes to the same grey level whatever the PNG format.
-    const firstPixels = [0, 1, 2].map((i) => thumbs.data[i * thumbs.size]);
-    assert.ok(Math.max(...(firstPixels as number[])) - Math.min(...(firstPixels as number[])) <= 1, `${firstPixels}`);
+    const firstPixels = [0, 1, 2].map((i) => thumbs.data[i * thumbs.size] ?? NaN);
+    assert.ok(Math.max(...firstPixels) - Math.min(...firstPixels) <= 1, `${firstPixels}`);
   });
 });
