@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { greedyPath, mostIsolated, orderFrames, pathLength, twoOpt } from './order.ts';
+import { greedyPath, mostIsolated, orderByBrightness, orderFrames, pathLength, twoOpt } from './order.ts';
 
 /** Distance matrix for points on a line. */
 function lineDistances(xs: readonly number[]): Float32Array {
@@ -37,4 +37,14 @@ test('twoOpt can move an endpoint', () => {
   const wrongEnd = [1, 0, 2, 3, 5, 8, 13].map((x) => XS.indexOf(x));
   const path = twoOpt(wrongEnd, lineDistances(XS), XS.length);
   assert.deepEqual(path.map((i) => XS[i]), [0, 1, 2, 3, 5, 8, 13]);
+});
+
+test('twoOpt returns the path unchanged once the deadline has passed', () => {
+  const crossed = [0, 1, 3, 2, 5, 8, 13].map((x) => XS.indexOf(x));
+  assert.deepEqual(twoOpt(crossed, lineDistances(XS), XS.length, performance.now() - 1), crossed);
+});
+
+test('orderByBrightness sorts frames by total brightness', () => {
+  const data = Float32Array.from([9, 9, 1, 1, 5, 5]); // three 2-pixel thumbnails
+  assert.deepEqual(orderByBrightness({ count: 3, size: 2, data }), [1, 2, 0]);
 });

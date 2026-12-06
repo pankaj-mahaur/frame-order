@@ -1,3 +1,5 @@
+import type { Thumbnails } from './load.ts';
+
 /** Total length of `path` under the n x n distance matrix `dist`. */
 export function pathLength(path: readonly number[], dist: Float32Array, n: number): number {
   let total = 0;
@@ -51,11 +53,12 @@ function reverse(items: number[], from: number, to: number): void {
 }
 
 /**
- * Shortens `path` with 2-opt moves until none helps: reversing path[i+1..j] swaps edges
- * (i, i+1) and (j, j+1) for (i, j) and (i+1, j+1). The path is closed into a loop through a
- * virtual frame at distance 0 from every frame, so moves can also change the endpoints.
+ * Shortens `path` with 2-opt moves until none helps or `deadline` (a performance.now() time)
+ * passes: reversing path[i+1..j] swaps edges (i, i+1) and (j, j+1) for (i, j) and (i+1, j+1).
+ * The path is closed into a loop through a virtual frame at distance 0 from every frame, so
+ * moves can also change the endpoints. Every intermediate path is valid, so stopping early is safe.
  */
-export function twoOpt(path: readonly number[], dist: Float32Array, n: number): number[] {
+export function twoOpt(path: readonly number[], dist: Float32Array, n: number, deadline = Infinity): number[] {
   const VIRTUAL = -1;
   const tour = [VIRTUAL, ...path]; // tour[0] never moves: reversals start at index 1
   const m = tour.length;
@@ -64,6 +67,7 @@ export function twoOpt(path: readonly number[], dist: Float32Array, n: number): 
   while (improved) {
     improved = false;
     for (let i = 0; i + 2 < m; i++) {
+      if (performance.now() > deadline) return tour.slice(1);
       const a = tour[i]!;
       for (let j = i + 2; j < m; j++) {
         const b = tour[i + 1]!;
@@ -80,7 +84,13 @@ export function twoOpt(path: readonly number[], dist: Float32Array, n: number): 
 }
 
 /** Orders frames 0..n-1 along a short path through the distance matrix. */
-export function orderFrames(dist: Float32Array, n: number): number[] {
+export function orderFrames(dist: Float32Array, n: number, deadline = Infinity): number[] {
   if (n === 0) return [];
-  return twoOpt(greedyPath(dist, n, mostIsolated(dist, n)), dist, n);
+  return twoOpt(greedyPath(dist, n, mostIsolated(dist, n)), dist, n, deadline);
+}
+
+/** Frames sorted by mean brightness: a weak order that needs no distance matrix. */
+export function orderByBrightness({ count, size, data }: Thumbnails): number[] {
+  const brightness = Array.from({ length: count }, (_, i) => data.subarray(i * size, (i + 1) * size).reduce((s, v) => s + v, 0));
+  return Array.from({ length: count }, (_, i) => i).sort((a, b) => brightness[a]! - brightness[b]!);
 }

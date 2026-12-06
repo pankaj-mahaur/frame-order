@@ -9,8 +9,12 @@ import { fileURLToPath } from 'node:url';
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 const DIGITS = fileURLToPath(new URL('../examples/digits', import.meta.url));
 
-function run(dir: string): string {
-  return execFileSync(process.execPath, [MAIN, dir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+function run(dir: string, env: NodeJS.ProcessEnv = {}): string {
+  return execFileSync(process.execPath, [MAIN, dir], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...process.env, ...env },
+  });
 }
 
 function withTempDir(files: string[], fn: (dir: string) => void): void {
@@ -39,4 +43,9 @@ test('empty directory prints nothing', () => {
 
 test('non-PNG files are ignored and undecodable PNGs still printed', () => {
   withTempDir(['a.png', 'notes.txt', 'b.jpg'], (dir) => assert.equal(run(dir), 'a.png\n'));
+});
+
+test('falls back to a brightness order when the distance matrix would not fit', () => {
+  const lines = run(DIGITS, { FRAME_ORDER_MATRIX_BUDGET: '1' }).trimEnd().split('\n');
+  assert.equal(new Set(lines).size, 5);
 });
