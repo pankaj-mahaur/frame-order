@@ -1,5 +1,5 @@
 // Runs the solver on every eval set in tests/ and prints per-set and mean scores.
-//   node tools/score.ts [--docker] [set ...]
+//   node tools/score.ts [--docker] [--raw] [set ...]
 // Default runs the compiled solver (dist/main.js: `npm run build` first). --docker runs the
 // frame-order image exactly as the graders do (`docker build -t frame-order .` first).
 // Byte-identical frames are interchangeable unless --raw is given (the `dups` column counts
@@ -9,7 +9,6 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { canonicalizeDuplicates, type Metrics, scoreOrder, validateOrder } from './metrics.ts';
 import { TESTS_DIR } from './paths.ts';

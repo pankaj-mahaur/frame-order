@@ -36,7 +36,9 @@ export function canonicalizeDuplicates(
   const byKey = new Map<string, string[]>();
   for (const name of truth) {
     const key = keyOf.get(name) ?? name;
-    byKey.set(key, [...(byKey.get(key) ?? []), name]);
+    const group = byKey.get(key);
+    if (group === undefined) byKey.set(key, [name]);
+    else group.push(name);
   }
   const used = new Map<string, number>();
   return predicted.map((name) => {
